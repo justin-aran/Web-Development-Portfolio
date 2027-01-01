@@ -326,7 +326,7 @@ export const WorkflowPanel = () => <BuildPanel build={BUILDS[2]} />
 
 /** Matches `pmodal-panel` (420ms). Same-site frames share the portfolio's
  *  main thread, so loading one mid-animation stalled the open by 100ms+. */
-const FRAME_DELAY_MS = 440
+const FRAME_DELAY_MS = 560
 
 function LiveFrame({ src, title }: { src: string; title: string }) {
   const [ready, setReady] = useState(false)

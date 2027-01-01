@@ -236,6 +236,7 @@
    top of it, so the swap has to be instantaneous or it cross-fades with itself.
    Everything else assembles around it once the class is dropped. */
 html.is-intro-head .home__title { opacity: 0; }
+html.is-intro-head .home__role { opacity: 0; }
 
 html.is-intro .home__cta,
 html.is-intro .home__lede,

@@ -2,10 +2,13 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight } from '@/components/slab'
 import { profile } from '@/data/profile'
 import ToolsMarquee from './ToolsMarquee'
+import TextMorph from './fx/TextMorph'
 import HomeBento from './HomeBento'
 import { HomeProfile, HomeStats, HomeExplore } from './HomeMobile'
 import { useScrollReveal } from '@/hooks/useScrollReveal'
 import { useIsPhone } from '@/hooks/useMediaQuery'
+
+const ROLES = ['web developer', 'cloud enthusiast', 'community leader', 'multimedia producer']
 
 /**
  * Home. One viewport, three bands, no scroll:
@@ -45,13 +48,21 @@ export default function Home() {
           </h1>
 
           {!phone && (
-            <Link className="home__cta" to="/contact">
-              Get in touch
-              <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
-            </Link>
+            <div className="home__actions">
+              <Link className="home__cta home__cta--quiet" to="/showcase">
+                See my work
+              </Link>
+              <Link className="home__cta" to="/contact">
+                Get in touch
+                <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
+              </Link>
+            </div>
           )}
         </div>
 
+        <p className="home__role">
+          I&rsquo;m a <TextMorph words={ROLES} />
+        </p>
         <p className="home__lede">{hero.body}</p>
         {phone && <HomeStats />}
       </div>

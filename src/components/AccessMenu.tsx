@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useLayoutEffect } from 'react'
+import { genie } from '@/lib/genie'
 import { PersonArmsSpread, X, ArrowCounterClockwise } from '@/components/slab'
 import { DEFAULT_PREFS, readPrefs, savePrefs, type A11yPrefs, type TextSize } from '@/lib/a11y'
 import { useDismiss, type DismissReason } from '@/hooks/useDismiss'
@@ -47,6 +48,33 @@ export default function AccessMenu() {
     returnRef.current = null
   }, [])
   useDismiss(open, rootRef, close)
+
+  // The panel pours out of its button and back into it.
+  const wasOpen = useRef(false)
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!panel || open === wasOpen.current) return
+    wasOpen.current = open
+    const from = buttonRef.current?.getBoundingClientRect()
+    if (open) {
+      genie(panel, from)
+      return
+    }
+    // Held visible while it leaves; the closed styles take over afterwards.
+    panel.style.opacity = '1'
+    panel.style.transform = 'none'
+    const done = () => {
+      panel.style.opacity = ''
+      panel.style.transform = ''
+    }
+    const out = genie(panel, from, true)
+    if (!out) return done()
+    out.onfinish = () => {
+      done()
+      out.cancel()
+    }
+    out.oncancel = done
+  }, [open])
 
   // Land keyboard and screen-reader users inside the dialog: the control that
   // opened it may have just gone inert with its own menu.

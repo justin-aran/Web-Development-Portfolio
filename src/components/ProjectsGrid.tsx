@@ -1,8 +1,9 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, X, Ticket, Robot, FlowArrow, CursorClick } from '@/components/slab'
 import { FlowIcon, PlanIcon, GlobeIcon, SparkIcon, DeviceIcon } from './ProjectIcons'
 import { AutomationsPanel, PlanPanel, TicketingPanel, FrameworkPanel, WorkflowPanel, BarrelPanel, AIWindow, AppsWindow } from './ProjectPanels'
+import { genie } from '@/lib/genie'
 import { aiStack, type StackNode } from '@/data/ai-stack'
 import { useIsPhone } from '@/hooks/useMediaQuery'
 
@@ -213,8 +214,26 @@ function Marks({ p, size = 22 }: { p: Project; size?: number }) {
 /* ---------- Dialog ----------
    A backdrop, a close button in the corner, and the work. No panel, no
    header: each Section brings its own window (or, for the strip, none). */
-function ProjectModal({ project, onClose, children }: { project: Project; onClose: () => void; children: ReactNode }) {
+function ProjectModal({ project, from, onClose: closed, children }: { project: Project; from: DOMRect | null; onClose: () => void; children: ReactNode }) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const closing = useRef(false)
+
+  useLayoutEffect(() => {
+    if (stageRef.current) genie(stageRef.current, from)
+  }, [from])
+
+  // Pour the window back into its card, then take the dialog down.
+  const onClose = useCallback(() => {
+    if (closing.current) return
+    closing.current = true
+    const out = stageRef.current && genie(stageRef.current, from, true)
+    if (!out) return closed()
+    rootRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 260, fill: 'forwards' })
+    out.onfinish = closed
+    out.oncancel = closed
+  }, [from, closed])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -231,6 +250,7 @@ function ProjectModal({ project, onClose, children }: { project: Project; onClos
 
   return createPortal(
     <div
+      ref={rootRef}
       className="pmodal"
       role="dialog"
       aria-modal="true"
@@ -242,7 +262,7 @@ function ProjectModal({ project, onClose, children }: { project: Project; onClos
       <button ref={closeRef} type="button" className="pmodal__close" onClick={onClose} aria-label="Close">
         <X size={18} weight="bold" />
       </button>
-      <div className="pmodal__stage">{children}</div>
+      <div ref={stageRef} className="pmodal__stage">{children}</div>
     </div>,
     document.body,
   )
@@ -259,8 +279,10 @@ export default function ProjectsGrid() {
   const builds = BUILDS.filter(keep)
   const triggerRef = useRef<HTMLElement | null>(null)
 
+  const [from, setFrom] = useState<DOMRect | null>(null)
   const show = useCallback((p: Project, el: HTMLElement) => {
     triggerRef.current = el
+    setFrom(el.getBoundingClientRect())
     setOpen(p)
   }, [])
   const close = useCallback(() => {
@@ -375,7 +397,7 @@ export default function ProjectsGrid() {
       </div>
 
       {open && (
-        <ProjectModal project={open} onClose={close}>
+        <ProjectModal from={from} project={open} onClose={close}>
           <open.Section />
         </ProjectModal>
       )}
